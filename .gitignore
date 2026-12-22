@@ -1,0 +1,26 @@
+# Survey microdata: never publish
+data/
+salidas/
+Datasets_Anemia_ENDES/
+*.csv
+*.dta
+*.DTA
+*.sav
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# Secrets and local settings
+.env
+.streamlit/secrets.toml
+.claude/
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db
