@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riesgo de anemia infantil</title>
+<style>
+:root {
+  --vino: #6E1423; --rojo: #B03A2E; --azul: #2E86AB; --tinta: #1F1A1C; --gris: #5D6D7E; --gris2: #95A5A6;
+  --fondo: #F6EEEF; --borde: #E6DADC; --tarjeta: #FFFFFF; --rojo-suave: #F7E3E1; --azul-suave: #E3F0F6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--tinta);
+       background: var(--fondo); font-size: 14px; line-height: 1.45; }
+h1, h2, h3 { font-family: Cambria, Georgia, serif; font-weight: 600; margin: 0; }
+header { background: var(--vino); color: #fff; padding: 18px 28px 0; }
+header h1 { font-size: 24px; }
+header p { margin: 4px 0 14px; color: #F3D9DC; font-size: 13px; }
+nav { display: flex; gap: 4px; }
+nav button { background: transparent; border: 0; color: #F3D9DC; padding: 10px 16px; font: inherit; font-size: 14px;
+             cursor: pointer; border-radius: 6px 6px 0 0; }
+nav button[aria-selected="true"] { background: var(--fondo); color: var(--vino); font-weight: 600; }
+nav button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+main { padding: 20px 28px 32px; max-width: 1320px; margin: 0 auto; }
+.panel { display: none; } .panel.activo { display: block; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: 16px 18px; }
+.tarjeta h2 { font-size: 17px; color: var(--vino); margin-bottom: 4px; }
+.tarjeta .ayuda { color: var(--gris); font-size: 12.5px; margin: 0 0 10px; }
+.rejilla-pred { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+.col { display: grid; gap: 16px; }
+
+/* formulario */
+.escenarios { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.chip { border: 1px solid var(--borde); background: #fff; color: var(--tinta); border-radius: 16px; padding: 5px 11px;
+        font: inherit; font-size: 12.5px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--vino); color: #fff; border-color: var(--vino); }
+fieldset { border: 0; border-top: 1px solid var(--borde); margin: 10px 0 0; padding: 10px 0 0; }
+legend { font-family: Cambria, Georgia, serif; font-weight: 600; color: var(--vino); padding-right: 8px; font-size: 14.5px; }
+.campo { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin: 8px 0; }
+.campo label, .campo .etq { font-size: 13px; }
+.campo output { font-weight: 600; color: var(--vino); font-variant-numeric: tabular-nums; }
+.campo input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--rojo); }
+.campo select, .campo input[type=number] { grid-column: 1 / -1; width: 100%; padding: 6px 8px; border: 1px solid #cfc2c4;
+        border-radius: 6px; font: inherit; background: #fff; }
+.opciones { grid-column: 1 / -1; display: flex; gap: 6px; }
+.opciones label { flex: 1; text-align: center; border: 1px solid #cfc2c4; border-radius: 6px; padding: 5px; cursor: pointer; }
+.opciones input { position: absolute; opacity: 0; }
+.opciones input:checked + span { color: #fff; }
+.opciones label:has(input:checked) { background: var(--vino); border-color: var(--vino); color: #fff; }
+.opciones label:has(input:focus-visible) { outline: 2px solid var(--azul); }
+.casilla { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; }
+.casilla input { accent-color: var(--rojo); width: 16px; height: 16px; }
+
+/* resultado */
+.decision { border-radius: 10px; padding: 16px 20px; color: #fff; display: flex; gap: 16px; align-items: center; }
+.decision.alto { background: var(--rojo); } .decision.bajo { background: var(--azul); }
+.decision .titulo { font-family: Cambria, Georgia, serif; font-size: 22px; font-weight: 600; }
+.decision p { margin: 2px 0 0; font-size: 13.5px; opacity: .95; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.kpi { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; }
+.kpi .v { font-family: Cambria, Georgia, serif; font-size: 28px; font-weight: 600; color: var(--vino); line-height: 1.1;
+          font-variant-numeric: tabular-nums; }
+.kpi .t { color: var(--gris); font-size: 12.5px; }
+.nota { color: var(--gris); font-size: 12.5px; margin: 8px 0 0; }
+.razones { margin: 8px 0 0; font-size: 13.5px; }
+svg text { font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+
+/* desempeño */
+.controles { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; }
+.segmento { display: inline-flex; border: 1px solid var(--vino); border-radius: 8px; overflow: hidden; }
+.segmento button { border: 0; background: #fff; color: var(--vino); padding: 7px 14px; font: inherit; cursor: pointer; }
+.segmento button[aria-pressed="true"] { background: var(--vino); color: #fff; }
+.deslizador { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 300px; }
+.deslizador input { flex: 1; accent-color: var(--rojo); }
+.deslizador output { font-family: Cambria, Georgia, serif; font-size: 22px; font-weight: 600; color: var(--vino); min-width: 52px; }
+.boton { border: 1px solid var(--borde); background: #fff; border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+.resumen { margin: 12px 0 0; font-size: 14px; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tres { display: grid; grid-template-columns: 380px 1fr; gap: 16px; }
+.metricas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--gris); margin-top: 4px; }
+.leyenda i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; }
+.leyenda i.punto { width: 9px; height: 9px; border-radius: 50%; }
+.tooltip { position: fixed; pointer-events: none; background: var(--tinta); color: #fff; font-size: 12px; padding: 6px 8px;
+           border-radius: 5px; opacity: 0; transition: opacity .1s; white-space: nowrap; z-index: 10; }
+.acerca { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.acerca ul { margin: 6px 0 0; padding-left: 18px; } .acerca li { margin-bottom: 5px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borde); }
+th { color: var(--vino); }
+footer { color: var(--gris); font-size: 12px; text-align: center; padding: 0 28px 24px; }
+@media (max-width: 980px) {
+  .rejilla-pred, .dos, .tres, .acerca { grid-template-columns: 1fr; }
+  main { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Priorización del tamizaje de anemia infantil</h1>
+  <p>Niños de 6 a 59 meses · Regresión logística entrenada con la ENDES 2024 (INEI) · Metodología para Data Science (1ACC0240), UPC</p>
+  <nav role="tablist" aria-label="Secciones">
+    <button role="tab" aria-selected="true" aria-controls="p-prediccion" id="t-prediccion">Predicción</button>
+    <button role="tab" aria-selected="false" aria-controls="p-desempeno" id="t-desempeno">Desempeño del modelo</button>
+    <button role="tab" aria-selected="false" aria-controls="p-acerca" id="t-acerca">Acerca del modelo</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============================================================ PREDICCIÓN -->
+<section class="panel activo" id="p-prediccion" role="tabpanel" aria-labelledby="t-prediccion">
+  <div class="rejilla-pred">
+    <form class="tarjeta" id="formulario" onsubmit="return false">
+      <h2>Datos del niño y su hogar</h2>
+      <p class="ayuda">Información disponible antes de la prueba de hemoglobina del niño.</p>
+      <div class="escenarios" role="group" aria-label="Escenarios de ejemplo">
+        <button type="button" class="chip" data-escenario="personalizado" aria-pressed="true">Personalizado</button>
+        <button type="button" class="chip" data-escenario="sierra" aria-pressed="false">Niño pequeño en la sierra rural</button>
+        <button type="button" class="chip" data-escenario="costa" aria-pressed="false">Niña mayor en la costa urbana</button>
+      </div>
+
+      <fieldset><legend>Niño</legend>
+        <div class="campo"><label for="edad">Edad (meses)</label><output for="edad" id="o-edad"></output>
+          <input type="range" id="edad" min="6" max="59" step="1"></div>
+        <div class="campo"><span class="etq">Sexo</span>
+          <div class="opciones"><label><input type="radio" name="sexo" value="1"><span>Hombre</span></label>
+            <label><input type="radio" name="sexo" value="2"><span>Mujer</span></label></div></div>
+        <div class="campo"><label for="z_talla">Talla para la edad (z-score)</label>
+          <input type="number" id="z_talla" min="-6" max="6" step="0.1"></div>
+        <div class="campo"><label for="z_peso">Peso para la talla (z-score)</label>
+          <input type="number" id="z_peso" min="-6" max="6" step="0.1"></div>
+      </fieldset>
+
+      <fieldset><legend>Madre</legend>
+        <div class="campo"><label for="hb">Hemoglobina de la madre (g/dL)</label>
+          <input type="number" id="hb" min="4" max="19" step="0.1"></div>
+        <label class="casilla"><input type="checkbox" id="embarazada"> La madre está gestando</label>
+        <div class="campo"><label for="edad_madre">Edad de la madre (años)</label><output for="edad_madre" id="o-edad_madre"></output>
+          <input type="range" id="edad_madre" min="14" max="49" step="1"></div>
+        <div class="campo"><label for="educacion">Nivel educativo de la madre</label>
+          <select id="educacion"><option value="0">Sin educación</option><option value="1">Primaria</option>
+            <option value="2">Secundaria</option><option value="3">Superior</option></select></div>
+      </fieldset>
+
+      <fieldset><legend>Hogar y vivienda</legend>
+        <div class="campo"><span class="etq">Área de residencia</span>
+          <div class="opciones"><label><input type="radio" name="area" value="1"><span>Urbana</span></label>
+            <label><input type="radio" name="area" value="2"><span>Rural</span></label></div></div>
+        <div class="campo"><label for="altitud">Altitud (m s. n. m.)</label><output for="altitud" id="o-altitud"></output>
+          <input type="range" id="altitud" min="0" max="5100" step="50"></div>
+        <div class="campo"><label for="riqueza">Índice de riqueza</label>
+          <select id="riqueza"><option value="1">Quintil 1 (más pobre)</option><option value="2">Quintil 2</option>
+            <option value="3">Quintil 3</option><option value="4">Quintil 4</option><option value="5">Quintil 5 (más rico)</option></select></div>
+        <div class="campo"><label for="personas">Personas en el hogar</label><output for="personas" id="o-personas"></output>
+          <input type="range" id="personas" min="2" max="19" step="1"></div>
+        <div class="campo"><label for="menores">Menores de 5 años en el hogar</label><output for="menores" id="o-menores"></output>
+          <input type="range" id="menores" min="1" max="5" step="1"></div>
+        <div class="campo"><label for="agua">Fuente de agua</label>
+          <select id="agua"><option value="11">Red pública dentro de la vivienda</option><option value="12">Red pública fuera de la vivienda</option>
+            <option value="13">Pilón o grifo público</option><option value="21">Pozo en la vivienda</option><option value="22">Pozo público</option>
+            <option value="41">Manantial</option><option value="43">Río, acequia o laguna</option><option value="51">Agua de lluvia</option>
+            <option value="61">Camión cisterna</option><option value="71">Agua embotellada</option><option value="96">Otra</option></select></div>
+        <div class="campo"><label for="banio">Tipo de baño</label>
+          <select id="banio"><option value="11">Red pública dentro de la vivienda</option><option value="12">Red pública fuera de la vivienda</option>
+            <option value="21">Letrina ventilada</option><option value="22">Pozo séptico</option><option value="23">Letrina sin ventilación</option>
+            <option value="24">Pozo ciego o negro</option><option value="31">Río, acequia o canal</option><option value="32">Sin servicio</option>
+            <option value="96">Otro</option></select></div>
+        <div class="campo"><label for="piso">Material del piso</label>
+          <select id="piso"><option value="11">Tierra o arena</option><option value="21">Madera (entablados)</option>
+            <option value="31">Parquet o madera pulida</option><option value="32">Láminas asfálticas, vinílicos o similares</option>
+            <option value="33">Losetas, terrazos o similares</option><option value="34">Cemento o ladrillo</option><option value="96">Otro</option></select></div>
+      </fieldset>
+    </form>
+
+    <div class="col">
+      <div class="decision" id="decision" aria-live="polite">
+        <div><div class="titulo" id="d-titulo"></div><p id="d-texto"></p></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="k-prob"></div><div class="t">Puntaje de riesgo (umbral <span id="k-umbral"></span>)</div></div>
+        <div class="kpi"><div class="v" id="k-decil"></div><div class="t">Decil de riesgo frente a los niños de prueba (10 = mayor riesgo)</div></div>
+        <div class="kpi"><div class="v" id="k-ranking"></div><div class="t">De los niños de prueba tienen un puntaje menor</div></div>
+      </div>
+      <div class="tarjeta">
+        <h2>Posición del niño en la escala de riesgo</h2>
+        <p class="ayuda">Las marcas grises dividen a los niños de prueba en diez grupos del mismo tamaño.</p>
+        <div id="g-escala"></div>
+        <p class="nota">El puntaje sirve para ordenar a los niños por prioridad. No es la probabilidad clínica de anemia: el modelo se entrenó con ponderación de clases y sobrestima el riesgo real.</p>
+      </div>
+      <div class="tarjeta">
+        <h2>¿Por qué el modelo da este resultado?</h2>
+        <p class="ayuda">Aporte de cada variable al puntaje frente a un niño promedio del entrenamiento (log-odds). Rojo: aumenta el riesgo; azul: lo reduce.</p>
+        <div id="g-aportes"></div>
+        <p class="razones" id="razones"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ DESEMPEÑO -->
+<section class="panel" id="p-desempeno" role="tabpanel" aria-labelledby="t-desempeno">
+  <div class="col">
+    <div class="tarjeta">
+      <div class="controles">
+        <div class="segmento" role="group" aria-label="Modelo">
+          <button type="button" data-modelo="rl" aria-pressed="true">Regresión logística</button>
+          <button type="button" data-modelo="xgb" aria-pressed="false">XGBoost</button>
+        </div>
+        <div class="deslizador">
+          <label for="umbral">Umbral de decisión</label>
+          <input type="range" id="umbral" min="0.05" max="0.95" step="0.005" value="0.51">
+          <output for="umbral" id="o-umbral"></output>
+          <button type="button" class="boton" id="reiniciar">Volver a 0,51</button>
+        </div>
+      </div>
+      <p class="resumen" id="resumen"></p>
+    </div>
+
+    <div class="tres">
+      <div class="tarjeta">
+        <h2>Matriz de confusión</h2>
+        <p class="ayuda" id="ayuda-matriz"></p>
+        <div id="g-matriz"></div>
+      </div>
+      <div class="tarjeta">
+        <h2>Métricas con el umbral elegido</h2>
+        <p class="ayuda">La meta del proyecto es detectar al menos el 60 % de los casos (recall ≥ 0,60) con una precisión mayor que la prevalencia.</p>
+        <div class="metricas" id="metricas"></div>
+      </div>
+    </div>
+
+    <div class="dos">
+      <div class="tarjeta">
+        <h2>Curva ROC</h2>
+        <p class="ayuda">Casos detectados frente a falsas alarmas para todos los umbrales. Pase el cursor para ver cada umbral y haga clic para elegirlo.</p>
+        <div id="g-roc"></div>
+        <div class="leyenda"><span><i style="background:var(--rojo)"></i>Regresión logística</span><span><i style="background:var(--azul)"></i>XGBoost</span>
+          <span><i class="punto" style="background:var(--tinta)"></i>Umbral elegido</span><span><i class="punto" style="background:#E0A100"></i>Regla “menor de 24 meses”</span></div>
+      </div>
+      <div class="tarjeta">
+        <h2>Curva Precisión-Recall</h2>
+        <p class="ayuda">Qué proporción de los niños priorizados tiene anemia según cuántos casos se quiera detectar. La línea punteada es la prevalencia.</p>
+        <div id="g-pr"></div>
+        <div class="leyenda"><span><i style="background:var(--rojo)"></i>Regresión logística</span><span><i style="background:var(--azul)"></i>XGBoost</span>
+          <span><i class="punto" style="background:var(--tinta)"></i>Umbral elegido</span><span><i class="punto" style="background:#E0A100"></i>Regla “menor de 24 meses”</span></div>
+      </div>
+    </div>
+
+    <div class="dos">
+      <div class="tarjeta">
+        <h2>Distribución del puntaje de riesgo</h2>
+        <p class="ayuda">Niños de prueba con y sin anemia según su puntaje. Los que quedan a la derecha del umbral se priorizan.</p>
+        <div id="g-dist"></div>
+        <div class="leyenda"><span><i style="background:var(--rojo)"></i>Con anemia</span><span><i style="background:var(--gris2)"></i>Sin anemia</span></div>
+      </div>
+      <div class="tarjeta">
+        <h2>Casos detectados con el mismo número de pruebas</h2>
+        <p class="ayuda" id="ayuda-presupuesto"></p>
+        <div id="g-presupuesto"></div>
+        <p class="resumen" id="texto-presupuesto"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ACERCA -->
+<section class="panel" id="p-acerca" role="tabpanel" aria-labelledby="t-acerca">
+  <div class="acerca">
+    <div class="tarjeta"><h2>Datos y objetivo</h2><ul>
+      <li>ENDES 2024 (INEI): 17.369 niños de 6 a 59 meses con hemoglobina medida.</li>
+      <li>Objetivo: ordenar a los niños según su riesgo de anemia para decidir a quién se le hace primero la prueba de hemoglobina.</li>
+      <li>El conjunto de prueba tiene 3.474 niños de hogares que no se usaron en el entrenamiento.</li>
+    </ul></div>
+    <div class="tarjeta"><h2>Modelo</h2><ul>
+      <li>Regresión logística con ponderación de clases (C = 100), elegida frente a XGBoost por rendir igual con menos sobreajuste y ser transparente.</li>
+      <li>Umbral de 0,51, elegido con predicciones fuera de muestra para detectar al menos el 60 % de los casos con la mayor precisión posible.</li>
+      <li>Validación cruzada de 5 folds agrupada por hogar, para que hermanos no queden en entrenamiento y prueba a la vez.</li>
+    </ul></div>
+    <div class="tarjeta"><h2>Cómo leer los resultados</h2><ul>
+      <li>El recall de 0,615 en prueba es una estimación con incertidumbre: su intervalo de confianza al 95 % va de 0,586 a 0,646.</li>
+      <li>El valor del umbral es estable, pero la detección cambia según el territorio: al dejar fuera cada departamento, el recall va de 0,36 en la costa urbana a 0,76 en la sierra rural.</li>
+      <li>La explicación suma, por variable de negocio, el coeficiente por la diferencia entre el valor del niño y el promedio de entrenamiento; en una regresión logística equivale a SHAP.</li>
+    </ul></div>
+    <div class="tarjeta"><h2>Uso previsto, límites y privacidad</h2><ul>
+      <li>Sirve para priorizar el tamizaje, no para descartar a nadie ni reemplazar el diagnóstico: un niño con signos clínicos se evalúa aunque su puntaje sea bajo.</li>
+      <li>El poder predictivo es moderado (ROC-AUC 0,68): faltan datos de dieta, suplementación con hierro e infecciones.</li>
+      <li>La página calcula todo en el navegador: no envía ni guarda los datos ingresados y no usa identificadores personales.</li>
+    </ul></div>
+    <div class="tarjeta" style="grid-column: 1 / -1"><h2>Variables que usa el modelo</h2>
+      <table><thead><tr><th>Grupo</th><th>Variables</th><th>Tratamiento</th></tr></thead><tbody>
+        <tr><td>Niño</td><td>Edad en meses, sexo, talla para la edad y peso para la talla (z-score)</td><td>Escalado estándar o robusto; menor de 24 meses y desnutrición crónica (z &lt; −2) como indicadores</td></tr>
+        <tr><td>Madre</td><td>Hemoglobina, gestación, edad y nivel educativo</td><td>Anemia materna según el punto de corte de la OMS (12 g/dL, u 11 g/dL si gesta)</td></tr>
+        <tr><td>Hogar</td><td>Área, altitud, índice de riqueza, personas y menores de 5 años</td><td>Proporción de menores de 5 años; transformación Yeo-Johnson para el tamaño del hogar</td></tr>
+        <tr><td>Vivienda</td><td>Fuente de agua, tipo de baño y material del piso</td><td>Categorías agrupadas según la escalera de servicios JMP (OMS/UNICEF) y codificación one-hot</td></tr>
+      </tbody></table></div>
+  </div>
+</section>
+</main>
+<footer>Elaborado por Gabriel Alexander Casas Sanchez con datos de la ENDES 2024 (INEI). Presentado como trabajo grupal del curso (Grupo 1). Herramienta académica de apoyo a la priorización; no reemplaza el criterio clínico.</footer>
+<div class="tooltip" id="tooltip" role="status"></div>
+
+<script>
+// Generado por exportar_modelo.py: no editar a mano.
+const MODELO = {"umbral":0.51,"bloques":[{"nombre":"potencia","columnas":["cantidad_personas_hogar","menores_5_anios_hogar"],"imputar":[4.0,1.0],"lambdas":[-0.46100620273477916,-6.4344998158805415],"media":[1.1809776158060354,0.1540949190508107],"escala":[0.12441367601121905,0.0007584400117590748]},{"nombre":"robusto","columnas":["z_score_peso_talla","hemoglobina_madre","proporcion_menores_5"],"imputar":[0.43,12.6,0.25],"centro":[0.43,12.6,0.25],"escala":[1.25,1.4000000000000004,0.1333333333333333]},{"nombre":"estandar","columnas":["edad_meses_hijo","z_score_talla_edad","edad_madre","altitud_metros"],"imputar":[32.0,-0.88,31.0,418.0],"media":[32.30262684418856,-0.8805728679381072,30.961137099676144,1261.2404462036704],"escala":[15.617482324780168,1.0108080713848546,6.942539126043733,1409.5064617642774]},{"nombre":"ordinal","columnas":["nivel_educativo_madre","indice_riqueza"],"imputar":[2.0,1.0],"minimo":[0.0,1.0],"rango":[3.0,4.0]},{"nombre":"binaria","columnas":["anemia_madre","menor_24_meses","desnutricion_cronica","area_rural","sexo_mujer"],"imputar":[0.0,0.0,0.0,0.0,0.0]},{"nombre":"nominal","columnas":["fuente_agua","tipo_banio","material_piso"],"imputar":null,"categorias":[["Cisterna_otro","Embotellada","Fuente_natural","Red_publica"],["Mejorado_sin_red","No_mejorado","Red_publica","Sin_servicio"],["Acabado","Cemento_ladrillo","Madera","Otro_sin_dato","Tierra"]],"omitida":["Red_publica","Red_publica","Cemento_ladrillo"]}],"columnas":["cantidad_personas_hogar","menores_5_anios_hogar","z_score_peso_talla","hemoglobina_madre","proporcion_menores_5","edad_meses_hijo","z_score_talla_edad","edad_madre","altitud_metros","nivel_educativo_madre","indice_riqueza","anemia_madre","menor_24_meses","desnutricion_cronica","area_rural","sexo_mujer","fuente_agua_Cisterna_otro","fuente_agua_Embotellada","fuente_agua_Fuente_natural","tipo_banio_Mejorado_sin_red","tipo_banio_No_mejorado","tipo_banio_Sin_servicio","material_piso_Acabado","material_piso_Madera","material_piso_Otro_sin_dato","material_piso_Tierra"],"coeficientes":[-0.0137012,0.09946419,0.03201073,-0.33377836,-0.0503886,-0.53521408,-0.08590612,-0.0709234,0.15901001,-0.34453478,-0.69687709,0.14641069,-0.35037465,-0.07822063,-0.01690653,-0.16907288,-0.03512735,-0.05495406,0.14988002,0.18487062,0.1522383,0.00917993,0.10646403,-0.05773625,0.15553961,-0.07878092],"intercepto":0.5502484355096243,"promedio_entrenamiento":[-0.0,-0.0,0.03864642,-0.03978307,0.31488975,-0.0,-0.0,-0.0,-0.0,0.72584863,0.35782656,0.25534365,0.33853904,0.12810363,0.30262684,0.49211947,0.06002159,0.17293991,0.06426772,0.14307305,0.16329615,0.07153652,0.16790212,0.07434329,0.01784815,0.23209788],"deciles":[0.2719,0.3352,0.3916,0.4383,0.4819,0.5244,0.5715,0.6214,0.6831],"n_test":3474,"n_train":13895,"prevalencia":0.3143350604490501,"auc":{"rl":{"roc":0.6791492512525259,"pr":0.48559374486071144},"xgb":{"roc":0.6816762163109771,"pr":0.501126308924924}},"hist":{"rl":{"pos":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,1,0,3,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,1,0,0,2,1,1,1,0,0,0,0,0,0,1,1,0,1,0,0,0,0,1,0,0,0,2,0,1,0,0,1,0,0,0,2,0,0,1,0,0,0,1,0,0,0,0,3,1,0,0,0,0,1,0,0,1,0,2,0,1,0,0,1,0,0,1,0,1,1,1,0,1,0,0,0,1,1,0,1,0,1,1,1,1,0,0,0,0,0,0,1,2,0,1,0,0,2,1,1,1,1,3,1,1,4,2,2,0,1,2,0,1,1,2,1,0,1,3,2,2,1,1,3,0,1,0,2,0,1,3,0,0,0,2,0,0,0,2,1,2,3,1,1,1,2,3,2,0,2,2,1,0,1,2,0,3,1,1,1,0,2,0,1,1,2,0,1,0,2,1,1,1,0,5,1,1,3,2,3,0,2,1,3,1,2,0,4,0,2,1,1,0,2,5,1,5,0,3,0,0,0,2,1,1,1,3,2,3,0,3,2,4,2,4,6,1,2,2,0,1,2,3,2,1,1,2,1,5,3,2,1,3,0,1,2,5,1,1,3,1,3,2,2,2,4,3,1,1,2,2,2,5,3,1,3,7,3,3,3,1,5,3,2,2,4,5,2,2,2,1,2,1,2,2,2,5,1,1,1,3,0,1,3,3,2,0,3,3,0,5,0,0,2,2,6,2,5,2,2,0,1,4,2,4,3,1,2,3,5,0,2,2,4,3,1,5,4,1,1,2,4,1,2,5,3,4,2,3,6,3,2,3,3,5,0,6,2,1,3,2,3,3,4,2,4,6,2,3,3,1,6,1,3,3,3,3,1,4,2,5,4,1,1,7,2,3,2,4,3,0,4,2,3,5,3,0,3,2,2,2,1,2,3,3,3,4,4,2,1,1,3,4,3,2,2,1,3,5,2,4,0,3,2,4,3,6,1,0,4,2,4,2,2,3,0,2,4,2,2,3,3,1,4,2,2,3,4,3,3,2,1,3,4,2,3,2,1,2,2,3,5,1,2,5,8,2,1,6,3,2,3,4,1,4,3,3,2,3,2,5,4,2,2,0,0,2,3,1,1,4,2,1,2,0,3,2,0,0,3,5,3,3,3,3,6,3,2,3,2,0,0,3,0,0,2,3,3,2,1,2,2,1,5,2,0,1,1,0,0,1,2,0,2,2,2,3,2,0,3,1,3,2,0,3,2,0,4,1,0,3,3,1,2,1,2,3,3,2,0,3,2,4,1,1,1,1,1,0,3,0,1,1,0,1,2,0,2,1,1,1,1,3,0,0,1,0,2,0,2,0,1,2,0,2,0,1,0,2,0,0,0,1,2,3,2,1,1,1,0,0,0,0,3,0,0,1,2,0,1,1,0,0,1,2,1,0,0,0,0,2,2,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"neg":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,2,1,1,2,1,1,2,2,1,1,1,0,3,2,0,1,0,1,2,0,1,1,3,2,4,2,3,1,3,1,4,1,2,1,2,1,2,2,1,0,2,1,1,1,1,2,3,4,2,2,1,4,1,2,2,1,1,0,1,2,4,1,4,2,1,2,5,1,5,4,6,2,3,4,3,4,5,5,2,2,3,3,3,4,2,2,2,6,4,2,2,0,2,3,3,1,4,3,3,1,3,5,2,3,1,6,2,4,2,3,4,4,1,2,1,3,4,6,0,3,3,5,5,2,2,4,4,1,3,4,2,4,6,8,4,4,2,1,2,4,1,2,5,2,6,4,2,5,10,5,3,5,6,3,4,2,3,3,7,1,8,7,4,4,4,5,4,1,4,5,5,5,8,2,5,10,6,6,2,4,2,3,9,11,10,3,4,9,3,3,8,6,1,7,5,5,7,10,3,6,6,3,2,4,4,6,3,5,6,3,6,3,4,5,12,4,3,2,3,4,5,6,4,2,3,5,4,6,8,5,6,4,6,4,8,6,2,2,10,6,5,2,3,4,7,2,6,7,10,5,4,6,5,12,4,7,3,5,4,2,8,3,4,6,2,5,1,5,4,6,9,7,7,12,10,6,7,5,3,9,3,8,4,3,6,9,5,7,7,8,2,3,2,5,3,8,5,8,2,7,5,2,5,7,2,7,5,12,2,4,1,6,2,10,7,4,5,10,5,5,9,10,3,1,3,8,8,8,9,6,5,4,7,5,4,5,5,5,5,2,5,5,6,5,7,6,9,7,3,1,5,7,8,4,7,6,4,6,8,7,8,7,3,4,8,5,4,5,5,6,3,8,4,7,7,7,8,8,7,9,9,2,9,2,5,4,6,3,2,3,8,7,1,7,3,5,5,7,4,5,1,7,7,8,7,3,5,3,2,5,5,4,0,5,8,0,1,8,2,6,5,6,8,6,4,0,3,3,3,8,4,3,3,2,4,5,8,7,7,2,5,8,3,3,5,9,4,7,4,5,5,7,3,6,4,4,1,1,4,3,4,5,3,3,2,0,2,1,8,2,5,1,6,7,5,4,3,5,4,6,3,1,2,3,5,5,4,4,9,2,1,1,1,7,1,4,0,6,6,2,5,2,0,7,8,4,2,3,1,5,3,3,3,3,2,3,2,1,6,5,5,2,3,1,1,3,3,2,4,4,1,4,0,2,3,1,1,1,4,3,2,5,3,2,2,1,1,0,0,0,4,2,3,2,1,1,2,1,1,4,2,0,0,3,1,2,3,1,3,2,1,5,3,2,0,4,1,1,1,0,1,2,1,1,0,1,0,1,1,2,1,1,0,0,1,1,0,0,1,2,0,3,0,2,1,0,1,1,4,0,0,0,0,1,0,1,3,0,0,0,1,0,2,0,1,1,1,0,1,0,1,2,0,0,0,1,0,1,0,0,1,0,0,0,0,2,0,0,0,0,1,0,1,1,0,0,2,1,0,1,0,1,0,0,0,0,0,0,2,0,0,0,1,1,0,1,0,0,0,0,0,1,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"xgb":{"pos":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,1,0,0,0,0,1,1,0,1,1,1,1,1,0,0,2,1,1,1,0,0,0,0,1,0,1,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,2,1,0,1,2,0,1,0,2,2,0,1,1,1,1,1,0,1,0,1,0,1,0,1,0,0,2,1,0,1,2,0,0,0,1,2,3,2,0,1,0,1,1,1,2,1,1,1,1,0,2,1,2,1,1,3,0,2,2,2,2,1,0,2,3,3,0,0,2,0,0,2,2,0,2,1,2,0,2,0,3,1,1,0,3,1,1,0,4,4,0,0,1,1,1,4,1,1,3,1,1,2,6,0,0,1,1,4,0,2,8,0,1,0,1,1,4,3,2,3,1,3,2,2,4,2,3,1,2,2,1,2,3,2,2,3,4,0,3,2,2,3,1,4,2,0,0,2,1,4,1,2,1,0,4,1,4,1,2,2,0,1,2,3,1,2,3,1,2,1,1,2,1,0,2,1,4,3,2,3,0,1,1,6,3,2,5,0,3,2,5,4,3,2,1,1,2,2,3,1,4,2,4,0,4,1,2,2,4,0,3,3,2,1,3,1,3,4,3,3,2,1,1,2,2,1,2,4,1,5,2,1,4,1,6,0,4,4,1,3,0,1,3,3,1,2,1,4,3,0,2,1,0,2,1,0,1,1,6,2,2,1,3,4,1,3,3,1,3,3,1,4,5,5,4,3,2,2,2,2,6,4,3,2,3,1,3,1,1,3,5,2,3,2,0,1,4,1,4,4,3,3,3,3,3,1,0,1,2,2,2,0,1,2,3,3,1,1,0,2,2,1,6,2,2,2,4,3,1,2,1,2,6,2,2,5,3,6,2,3,4,1,5,1,2,5,4,3,3,0,3,0,7,3,7,3,4,2,3,2,1,1,1,1,5,5,4,3,4,1,1,2,2,2,1,1,2,2,6,3,4,3,1,1,4,3,2,2,3,2,3,0,3,1,4,0,2,1,4,4,5,2,1,6,4,6,1,1,3,2,6,1,2,2,2,2,1,3,3,3,4,2,5,2,3,1,2,0,2,0,3,2,2,3,0,1,1,3,1,3,2,2,1,3,1,2,1,3,1,1,4,3,2,1,2,1,3,3,3,3,1,2,3,0,1,2,2,2,1,0,1,3,0,2,2,2,1,0,0,2,1,2,1,4,5,2,0,2,1,0,2,3,0,1,0,1,1,1,0,3,0,1,2,1,2,0,0,1,2,0,2,2,0,1,0,0,4,1,1,2,2,0,0,0,1,1,1,0,0,0,0,1,0,3,0,0,1,2,3,2,2,1,0,0,1,0,0,0,1,1,1,0,1,0,1,0,0,0,0,0,1,0,0,3,1,1,0,0,1,0,0,0,1,0,0,0,0,2,1,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"neg":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,1,0,1,1,0,0,0,2,0,0,1,1,0,0,0,2,2,1,1,0,2,1,0,3,1,1,2,0,2,0,4,1,0,2,2,0,1,1,1,0,0,1,1,1,1,1,0,0,2,2,4,5,0,2,2,3,3,1,1,1,2,3,4,2,6,1,3,1,4,4,1,1,5,5,5,3,6,0,2,2,4,7,4,4,3,2,2,5,5,3,7,2,4,3,1,5,5,4,4,11,3,8,7,2,4,4,4,1,4,1,2,3,5,3,4,4,5,7,2,5,3,4,3,5,2,3,3,6,5,8,3,8,8,9,5,3,4,4,4,3,3,7,10,9,5,3,6,2,6,3,1,9,5,7,3,4,5,5,3,4,2,3,5,5,4,4,5,7,10,1,9,5,5,4,6,5,1,6,3,4,5,6,3,12,2,7,4,6,5,3,10,4,6,4,3,9,3,8,5,6,4,6,5,6,6,4,2,4,5,3,9,12,6,8,10,4,7,5,6,6,5,0,4,7,7,3,5,16,5,3,9,6,4,8,5,4,7,6,12,3,5,4,8,5,7,7,6,3,5,6,4,1,4,6,9,7,4,8,6,4,4,7,13,6,1,4,6,5,7,8,5,4,5,7,4,5,2,8,7,7,7,8,5,1,8,5,6,6,7,5,7,2,4,5,8,5,6,6,4,7,4,11,6,6,3,2,6,3,8,5,4,6,5,4,13,4,8,7,7,8,4,4,5,10,5,8,4,7,5,8,7,1,3,3,3,3,5,5,5,8,4,9,4,5,3,8,2,3,3,6,3,5,2,7,6,9,2,6,6,7,6,4,3,3,4,4,3,3,3,11,8,6,5,7,3,6,5,6,4,3,5,2,9,4,3,7,4,4,6,4,4,0,4,3,6,6,5,6,6,2,7,3,6,3,8,1,8,3,3,6,3,10,6,2,3,6,4,6,5,5,4,8,3,3,4,6,2,3,4,9,4,5,4,4,2,6,3,7,1,5,5,2,1,6,7,0,1,7,4,3,7,3,4,5,5,1,3,4,2,5,3,9,7,3,4,6,5,2,2,4,5,5,2,3,3,2,2,2,2,3,4,3,3,5,0,1,4,2,3,0,1,3,1,2,2,2,4,2,1,1,1,2,4,7,2,4,6,5,2,3,4,3,1,2,5,3,3,3,1,0,0,1,3,3,3,0,7,2,1,3,4,2,3,0,2,1,3,0,1,4,1,2,1,0,2,1,2,0,3,3,3,1,1,3,0,0,3,2,2,0,3,2,1,5,2,2,0,0,1,3,5,2,1,1,4,0,1,0,2,1,0,2,1,1,2,0,4,0,1,0,2,1,3,1,1,0,3,1,2,2,1,1,1,0,1,1,0,0,1,1,1,2,0,3,1,1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}},"regla_24m":{"vp":469,"fp":713}};
+
+// Reproduce en el navegador el preprocesamiento y la regresión logística del proyecto.
+// Usa los parámetros de datos_modelo.js (variable MODELO), exportados desde el pipeline de scikit-learn.
+
+// Agrupación de categorías nominales: mismos grupos que src/preprocessing.py.
+const GRUPOS_CATEGORIAS = {
+  fuente_agua: {11: 'Red_publica', 12: 'Red_publica', 13: 'Red_publica', 21: 'Fuente_natural', 22: 'Fuente_natural',
+                41: 'Fuente_natural', 43: 'Fuente_natural', 51: 'Fuente_natural', 71: 'Embotellada',
+                61: 'Cisterna_otro', 96: 'Cisterna_otro'},
+  tipo_banio: {11: 'Red_publica', 12: 'Red_publica', 21: 'Mejorado_sin_red', 22: 'Mejorado_sin_red',
+               23: 'No_mejorado', 24: 'No_mejorado', 96: 'No_mejorado', 31: 'Sin_servicio', 32: 'Sin_servicio'},
+  material_piso: {11: 'Tierra', 21: 'Madera', 34: 'Cemento_ladrillo', 31: 'Acabado', 32: 'Acabado', 33: 'Acabado',
+                  96: 'Otro_sin_dato'},
+};
+
+// Las columnas transformadas se suman a la variable de negocio de la que provienen.
+const GRUPOS_EXPLICACION = {
+  'Edad del niño': ['edad_meses_hijo', 'menor_24_meses'],
+  'Hemoglobina de la madre': ['hemoglobina_madre', 'anemia_madre'],
+  'Índice de riqueza': ['indice_riqueza'],
+  'Altitud': ['altitud_metros'],
+  'Talla para la edad': ['z_score_talla_edad', 'desnutricion_cronica'],
+  'Peso para la talla': ['z_score_peso_talla'],
+  'Educación de la madre': ['nivel_educativo_madre'],
+  'Edad de la madre': ['edad_madre'],
+  'Composición del hogar': ['cantidad_personas_hogar', 'menores_5_anios_hogar', 'proporcion_menores_5'],
+  'Sexo del niño': ['sexo_mujer'],
+  'Área de residencia': ['area_rural'],
+  'Fuente de agua': ['fuente_agua_'],
+  'Tipo de baño': ['tipo_banio_'],
+  'Material del piso': ['material_piso_'],
+};
+
+const falta = v => v === null || v === undefined || Number.isNaN(v);
+
+function construirFeatures(x) {
+  const f = {...x};
+  for (const [col, mapa] of Object.entries(GRUPOS_CATEGORIAS)) {
+    const clave = falta(x[col]) ? null : String(Math.round(Number(x[col])));
+    f[col] = (clave !== null && mapa[clave]) || 'Otro_sin_dato';
+  }
+  const embarazada = Number(x.madre_embarazada) === 1;
+  f.anemia_madre = falta(x.hemoglobina_madre) ? NaN : (x.hemoglobina_madre < (embarazada ? 11 : 12) ? 1 : 0);
+  f.proporcion_menores_5 = x.menores_5_anios_hogar / x.cantidad_personas_hogar;
+  f.menor_24_meses = x.edad_meses_hijo < 24 ? 1 : 0;
+  f.desnutricion_cronica = x.z_score_talla_edad < -2 ? 1 : 0;
+  f.area_rural = Number(x.tipo_residencia) === 2 ? 1 : 0;
+  f.sexo_mujer = Number(x.sexo_hijo) === 2 ? 1 : 0;
+  return f;
+}
+
+function yeoJohnson(x, l) {
+  if (x >= 0) return Math.abs(l) < 1e-12 ? Math.log1p(x) : (Math.pow(x + 1, l) - 1) / l;
+  return Math.abs(l - 2) < 1e-12 ? -Math.log1p(-x) : -(Math.pow(1 - x, 2 - l) - 1) / (2 - l);
+}
+
+// Devuelve el vector transformado en el mismo orden que MODELO.columnas.
+function transformar(x) {
+  const f = construirFeatures(x);
+  const salida = [];
+  for (const b of MODELO.bloques) {
+    b.columnas.forEach((col, i) => {
+      if (b.nombre === 'nominal') {
+        b.categorias[i].forEach(cat => { if (cat !== b.omitida[i]) salida.push(f[col] === cat ? 1 : 0); });
+        return;
+      }
+      let v = Number(f[col]);
+      if (falta(f[col]) || Number.isNaN(v)) v = b.imputar[i];
+      if (b.nombre === 'potencia') v = (yeoJohnson(v, b.lambdas[i]) - b.media[i]) / b.escala[i];
+      else if (b.nombre === 'robusto') v = (v - b.centro[i]) / b.escala[i];
+      else if (b.nombre === 'estandar') v = (v - b.media[i]) / b.escala[i];
+      else if (b.nombre === 'ordinal') v = (v - b.minimo[i]) / (b.rango[i] || 1);
+      salida.push(v);
+    });
+  }
+  return salida;
+}
+
+const sigmoide = z => 1 / (1 + Math.exp(-z));
+
+function predecir(x) {
+  const t = transformar(x);
+  const z = t.reduce((s, v, i) => s + v * MODELO.coeficientes[i], MODELO.intercepto);
+  return sigmoide(z);
+}
+
+// Aporte de cada variable de negocio: coeficiente × (valor transformado − promedio de entrenamiento).
+// En una regresión logística equivale a los valores SHAP con variables independientes.
+function contribuciones(x) {
+  const t = transformar(x);
+  const aporte = t.map((v, i) => MODELO.coeficientes[i] * (v - MODELO.promedio_entrenamiento[i]));
+  return Object.entries(GRUPOS_EXPLICACION).map(([grupo, prefijos]) => {
+    const total = MODELO.columnas.reduce((s, c, i) =>
+      s + (prefijos.some(p => c === p || (p.endsWith('_') && c.startsWith(p))) ? aporte[i] : 0), 0);
+    return {grupo, valor: total};
+  }).sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor));
+}
+
+function decil(p) {
+  return MODELO.deciles.filter(d => p >= d).length + 1;
+}
+
+// Métricas del conjunto de prueba para un umbral, a partir del conteo por intervalos de 0,001.
+function metricas(modelo, umbral) {
+  const h = MODELO.hist[modelo], k = Math.round(umbral * 1000);
+  let vp = 0, fp = 0, fn = 0, vn = 0;
+  for (let i = 0; i < 1000; i++) {
+    if (i >= k) { vp += h.pos[i]; fp += h.neg[i]; } else { fn += h.pos[i]; vn += h.neg[i]; }
+  }
+  return {vp, fp, fn, vn, recall: vp / (vp + fn), precision: vp / Math.max(vp + fp, 1),
+          especificidad: vn / (vn + fp), fpr: fp / (fp + vn), tamizados: (vp + fp) / (vp + fp + fn + vn)};
+}
+
+// Curva ROC y Precisión-Recall recorriendo todos los umbrales.
+function curvas(modelo) {
+  const roc = [], pr = [];
+  for (let k = 1000; k >= 0; k -= 2) {
+    const m = metricas(modelo, k / 1000);
+    roc.push([m.fpr, m.recall]);
+    if (m.vp + m.fp > 0) pr.push([m.recall, m.precision]);
+  }
+  return {roc, pr};
+}
+
+// Casos que detecta el modelo si tamiza al mismo número de niños que la regla "menor de 24 meses".
+function mismoPresupuesto(modelo) {
+  const h = MODELO.hist[modelo], cupo = MODELO.regla_24m.vp + MODELO.regla_24m.fp;
+  let usados = 0, casos = 0;
+  for (let i = 999; i >= 0 && usados < cupo; i--) {
+    const n = h.pos[i] + h.neg[i];
+    const parte = Math.min(1, (cupo - usados) / Math.max(n, 1));
+    casos += h.pos[i] * parte; usados += n * parte;
+  }
+  return {cupo, modelo: Math.round(casos), regla: MODELO.regla_24m.vp};
+}
+
+if (typeof module !== 'undefined') module.exports = {predecir, transformar, contribuciones, metricas, curvas, mismoPresupuesto, decil};
+</script>
+<script>
+// ------------------------------------------------------------------ utilidades
+const $ = id => document.getElementById(id);
+const COLOR = {rojo: '#B03A2E', azul: '#2E86AB', vino: '#6E1423', tinta: '#1F1A1C', gris: '#5D6D7E', gris2: '#95A5A6',
+               borde: '#E6DADC', regla: '#E0A100'};
+const num = (x, d = 2) => x.toFixed(d).replace('.', ',');
+const ent = x => Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const pct = (x, d = 1) => num(100 * x, d) + ' %';
+const SVG = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, texto) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+function lienzo(contenedor, w, h, etiqueta) {
+  const s = el('svg', {viewBox: `0 0 ${w} ${h}`, width: '100%', role: 'img', 'aria-label': etiqueta});
+  $(contenedor).replaceChildren(s);
+  return s;
+}
+const tooltip = $('tooltip');
+function mostrarTooltip(ev, html) {
+  tooltip.innerHTML = html; tooltip.style.opacity = 1;
+  tooltip.style.left = (ev.clientX + 14) + 'px'; tooltip.style.top = (ev.clientY - 10) + 'px';
+}
+const ocultarTooltip = () => { tooltip.style.opacity = 0; };
+
+// ------------------------------------------------------------------ pestañas
+document.querySelectorAll('[role=tab]').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t === tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('activo', p.id === tab.getAttribute('aria-controls')));
+  if (tab.id === 't-desempeno') dibujarDesempeno();
+}));
+
+// ------------------------------------------------------------------ formulario y escenarios
+const ESCENARIOS = {
+  personalizado: {edad: 18, sexo: '1', z_talla: -0.9, z_peso: 0.5, hb: 12.4, embarazada: false, edad_madre: 29, educacion: '2',
+                  area: '1', altitud: 1200, riqueza: '2', personas: 5, menores: 1, agua: '11', banio: '11', piso: '34'},
+  sierra: {edad: 14, sexo: '1', z_talla: -0.9, z_peso: 0.5, hb: 11.2, embarazada: false, edad_madre: 24, educacion: '1',
+           area: '2', altitud: 3800, riqueza: '1', personas: 5, menores: 1, agua: '41', banio: '32', piso: '11'},
+  costa: {edad: 52, sexo: '2', z_talla: -0.9, z_peso: 0.5, hb: 13.1, embarazada: false, edad_madre: 33, educacion: '3',
+          area: '1', altitud: 80, riqueza: '4', personas: 5, menores: 1, agua: '11', banio: '11', piso: '33'},
+};
+function cargarEscenario(nombre) {
+  const e = ESCENARIOS[nombre];
+  for (const [k, v] of Object.entries(e)) {
+    if (k === 'sexo' || k === 'area') document.querySelector(`input[name=${k}][value="${v}"]`).checked = true;
+    else if (k === 'embarazada') $(k).checked = v;
+    else $(k).value = v;
+  }
+  document.querySelectorAll('[data-escenario]').forEach(b => b.setAttribute('aria-pressed', b.dataset.escenario === nombre));
+  actualizarPrediccion();
+}
+document.querySelectorAll('[data-escenario]').forEach(b => b.addEventListener('click', () => cargarEscenario(b.dataset.escenario)));
+$('formulario').addEventListener('input', () => {
+  document.querySelectorAll('[data-escenario]').forEach(b => b.setAttribute('aria-pressed', b.dataset.escenario === 'personalizado'));
+  actualizarPrediccion();
+});
+
+function leerNino() {
+  const v = id => Number($(id).value);
+  const menores = v('menores');
+  return {
+    edad_meses_hijo: v('edad'), sexo_hijo: Number(document.querySelector('input[name=sexo]:checked').value),
+    z_score_talla_edad: v('z_talla'), z_score_peso_talla: v('z_peso'),
+    hemoglobina_madre: v('hb'), madre_embarazada: $('embarazada').checked ? 1 : 0, edad_madre: v('edad_madre'),
+    nivel_educativo_madre: v('educacion'), tipo_residencia: Number(document.querySelector('input[name=area]:checked').value),
+    cantidad_personas_hogar: Math.max(v('personas'), menores + 1), menores_5_anios_hogar: menores,
+    altitud_metros: v('altitud'), fuente_agua: v('agua'), tipo_banio: v('banio'), material_piso: v('piso'), indice_riqueza: v('riqueza'),
+  };
+}
+
+// porcentaje de niños de prueba con un puntaje menor
+function percentil(p) {
+  const h = MODELO.hist.rl, k = Math.floor(p * 1000);
+  let menor = 0;
+  for (let i = 0; i < k; i++) menor += h.pos[i] + h.neg[i];
+  return menor / MODELO.n_test;
+}
+
+// ------------------------------------------------------------------ predicción
+function actualizarPrediccion() {
+  ['edad', 'edad_madre', 'personas', 'menores'].forEach(id => { $('o-' + id).textContent = $(id).value; });
+  $('o-altitud').textContent = ent(Number($('altitud').value)) + ' m';
+  const nino = leerNino(), p = predecir(nino), U = MODELO.umbral, alto = p >= U;
+  $('decision').className = 'decision ' + (alto ? 'alto' : 'bajo');
+  $('d-titulo').textContent = alto ? 'Priorizar el tamizaje' : 'No priorizar por ahora';
+  $('d-texto').textContent = alto
+    ? 'El puntaje supera el umbral: se recomienda hacer primero la prueba de hemoglobina a este niño.'
+    : 'El puntaje está por debajo del umbral. El niño no se descarta: si presenta signos clínicos de anemia debe evaluarse igual.';
+  $('k-prob').textContent = num(p); $('k-umbral').textContent = num(U);
+  $('k-decil').textContent = decil(p) + ' de 10';
+  $('k-ranking').textContent = pct(percentil(p), 0);
+  dibujarEscala(p);
+  const aportes = contribuciones(nino);
+  dibujarAportes(aportes.slice(0, 8));
+  const razones = aportes.filter(a => a.valor > 0.02).slice(0, 3).map(a => a.grupo.toLowerCase());
+  const protectores = aportes.filter(a => a.valor < -0.02).slice(0, 2).map(a => a.grupo.toLowerCase());
+  $('razones').textContent = (razones.length ? 'Lo que más eleva el riesgo: ' + razones.join(', ') + '. ' : '')
+    + (protectores.length ? 'Lo que más lo reduce: ' + protectores.join(' y ') + '.' : '');
+}
+
+function dibujarEscala(p) {
+  const W = 900, H = 78, x0 = 20, x1 = W - 20, y = 34, X = v => x0 + v * (x1 - x0);
+  const s = lienzo('g-escala', W, H, `Puntaje ${num(p)} en una escala de 0 a 1 con umbral ${num(MODELO.umbral)}`);
+  s.append(el('rect', {x: x0, y: y - 7, width: X(MODELO.umbral) - x0, height: 14, fill: '#E3F0F6', rx: 3}));
+  s.append(el('rect', {x: X(MODELO.umbral), y: y - 7, width: x1 - X(MODELO.umbral), height: 14, fill: '#F7E3E1', rx: 3}));
+  MODELO.deciles.forEach(d => s.append(el('line', {x1: X(d), x2: X(d), y1: y - 7, y2: y + 7, stroke: COLOR.gris2, 'stroke-width': 1})));
+  s.append(el('line', {x1: X(MODELO.umbral), x2: X(MODELO.umbral), y1: y - 14, y2: y + 14, stroke: COLOR.tinta, 'stroke-width': 2}));
+  s.append(el('text', {x: X(MODELO.umbral), y: y - 18, 'text-anchor': 'middle', 'font-size': 11, fill: COLOR.tinta}, 'umbral ' + num(MODELO.umbral)));
+  [0, 0.25, 0.5, 0.75, 1].forEach(v => s.append(el('text', {x: X(v), y: H - 4, 'text-anchor': 'middle', 'font-size': 11, fill: COLOR.gris}, num(v))));
+  s.append(el('text', {x: x0 + 4, y: y + 4, 'font-size': 10.5, fill: COLOR.azul}, 'No priorizar'));
+  s.append(el('text', {x: x1 - 4, y: y + 4, 'text-anchor': 'end', 'font-size': 10.5, fill: COLOR.rojo}, 'Priorizar'));
+  const c = p >= MODELO.umbral ? COLOR.rojo : COLOR.azul;
+  s.append(el('circle', {cx: X(p), cy: y, r: 9, fill: c, stroke: '#fff', 'stroke-width': 2.5}));
+  s.append(el('text', {x: X(p), y: y + 26, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: c}, num(p)));
+}
+
+function dibujarAportes(aportes) {
+  const W = 900, fila = 30, H = aportes.length * fila + 26, izq = 190, der = W - 60;
+  const maximo = Math.max(0.3, ...aportes.map(a => Math.abs(a.valor)));
+  const cero = izq + (der - izq) / 2, escala = (der - izq) / 2 / maximo;
+  const s = lienzo('g-aportes', W, H, 'Aporte de cada variable al riesgo');
+  aportes.forEach((a, i) => {
+    const y = i * fila + 6, w = Math.abs(a.valor) * escala, pos = a.valor > 0;
+    s.append(el('text', {x: izq - 10, y: y + 15, 'text-anchor': 'end', 'font-size': 12.5, fill: COLOR.tinta}, a.grupo));
+    s.append(el('rect', {x: pos ? cero : cero - w, y: y + 3, width: Math.max(w, 1), height: fila - 10, rx: 3,
+                         fill: pos ? COLOR.rojo : COLOR.azul}));
+    s.append(el('text', {x: pos ? cero + w + 5 : cero - w - 5, y: y + 15, 'text-anchor': pos ? 'start' : 'end',
+                         'font-size': 11.5, fill: COLOR.gris}, (pos ? '+' : '−') + num(Math.abs(a.valor))));
+  });
+  s.append(el('line', {x1: cero, x2: cero, y1: 2, y2: H - 20, stroke: COLOR.tinta, 'stroke-width': 1}));
+  s.append(el('text', {x: cero - 8, y: H - 5, 'text-anchor': 'end', 'font-size': 11, fill: COLOR.azul}, '← reduce el riesgo'));
+  s.append(el('text', {x: cero + 8, y: H - 5, 'font-size': 11, fill: COLOR.rojo}, 'aumenta el riesgo →'));
+}
+
+// ------------------------------------------------------------------ desempeño
+let modeloActivo = 'rl';
+const NOMBRE = {rl: 'regresión logística', xgb: 'XGBoost'};
+const CURVAS = {rl: curvas('rl'), xgb: curvas('xgb')};
+const REGLA = (() => {
+  const r = MODELO.regla_24m, pos = Math.round(MODELO.prevalencia * MODELO.n_test), neg = MODELO.n_test - pos;
+  return {recall: r.vp / pos, fpr: r.fp / neg, precision: r.vp / (r.vp + r.fp)};
+})();
+
+document.querySelectorAll('[data-modelo]').forEach(b => b.addEventListener('click', () => {
+  modeloActivo = b.dataset.modelo;
+  document.querySelectorAll('[data-modelo]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  dibujarDesempeno();
+}));
+$('umbral').addEventListener('input', dibujarDesempeno);
+$('reiniciar').addEventListener('click', () => { $('umbral').value = MODELO.umbral; dibujarDesempeno(); });
+const umbralActual = () => Number($('umbral').value);
+function fijarUmbral(u) { $('umbral').value = Math.min(0.95, Math.max(0.05, Math.round(u / 0.005) * 0.005)); dibujarDesempeno(); }
+
+function dibujarDesempeno() {
+  const u = umbralActual(), m = metricas(modeloActivo, u);
+  $('o-umbral').textContent = num(u, u * 100 % 1 ? 3 : 2);
+  $('resumen').innerHTML = `Con la ${NOMBRE[modeloActivo]} y un umbral de <b>${num(u, u * 100 % 1 ? 3 : 2)}</b> se prioriza al <b>${pct(m.tamizados)}</b> de los ${ent(MODELO.n_test)} niños de prueba y se detectan <b>${ent(m.vp)} de ${ent(m.vp + m.fn)}</b> casos de anemia. De cada 100 niños priorizados, ${Math.round(100 * m.precision)} tienen anemia; sin el modelo serían ${Math.round(100 * MODELO.prevalencia)}.`;
+  $('ayuda-matriz').textContent = `${ent(MODELO.n_test)} niños de hogares no usados en el entrenamiento.`;
+  dibujarMatriz(m);
+  dibujarMetricas(m);
+  dibujarCurva('g-roc', 'roc', u);
+  dibujarCurva('g-pr', 'pr', u);
+  dibujarDistribucion(u);
+  dibujarPresupuesto();
+}
+
+function dibujarMatriz(m) {
+  const W = 340, H = 270, x0 = 92, y0 = 44, c = 118;
+  const s = lienzo('g-matriz', W, H, 'Matriz de confusión');
+  const celdas = [
+    {f: 0, k: 0, n: m.vp, t: 'Verdaderos positivos', d: 'anemia detectada', bueno: true},
+    {f: 0, k: 1, n: m.fn, t: 'Falsos negativos', d: 'casos no detectados', bueno: false},
+    {f: 1, k: 0, n: m.fp, t: 'Falsos positivos', d: 'pruebas sin anemia', bueno: false},
+    {f: 1, k: 1, n: m.vn, t: 'Verdaderos negativos', d: 'bien no priorizados', bueno: true},
+  ];
+  const maximo = Math.max(m.vp, m.fn, m.fp, m.vn);
+  s.append(el('text', {x: x0 + c, y: 14, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: COLOR.vino}, 'Predicción del modelo'));
+  ['Priorizar', 'No priorizar'].forEach((t, k) => s.append(el('text', {x: x0 + c * k + c / 2, y: 34, 'text-anchor': 'middle', 'font-size': 12, fill: COLOR.gris}, t)));
+  const g = el('g', {transform: `translate(14 ${y0 + c}) rotate(-90)`});
+  g.append(el('text', {x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: COLOR.vino}, 'Situación real'));
+  s.append(g);
+  ['Con anemia', 'Sin anemia'].forEach((t, f) => s.append(el('text', {x: x0 - 8, y: y0 + c * f + c / 2 + 4, 'text-anchor': 'end', 'font-size': 12, fill: COLOR.gris}, t)));
+  celdas.forEach(q => {
+    const x = x0 + q.k * c, y = y0 + q.f * c, a = 0.15 + 0.85 * q.n / maximo;
+    const base = q.bueno ? '46,134,171' : '176,58,46', oscuro = a > 0.55;
+    s.append(el('rect', {x: x + 2, y: y + 2, width: c - 4, height: c - 4, rx: 6, fill: `rgba(${base},${a.toFixed(2)})`}));
+    const col = oscuro ? '#fff' : COLOR.tinta;
+    s.append(el('text', {x: x + c / 2, y: y + 50, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 600, 'font-family': 'Cambria, Georgia, serif', fill: col}, ent(q.n)));
+    s.append(el('text', {x: x + c / 2, y: y + 74, 'text-anchor': 'middle', 'font-size': 11, fill: col}, q.t));
+    s.append(el('text', {x: x + c / 2, y: y + 89, 'text-anchor': 'middle', 'font-size': 10.5, fill: col, opacity: .85}, q.d));
+  });
+}
+
+function dibujarMetricas(m) {
+  const meta = m.recall >= 0.6;
+  const items = [
+    ['Recall', num(m.recall, 3), `casos de anemia detectados ${meta ? '· cumple la meta de 0,60' : '· no llega a la meta de 0,60'}`, meta ? COLOR.vino : COLOR.rojo],
+    ['Precisión', num(m.precision, 3), `de los priorizados tiene anemia (prevalencia ${num(MODELO.prevalencia, 3)})`, COLOR.vino],
+    ['Especificidad', num(m.especificidad, 3), 'de los niños sin anemia no se priorizan', COLOR.vino],
+    ['Niños tamizados', pct(m.tamizados), 'pruebas de hemoglobina necesarias', COLOR.vino],
+    ['ROC-AUC', num(MODELO.auc[modeloActivo].roc, 3), 'capacidad de ordenar, igual para todo umbral', COLOR.gris],
+    ['PR-AUC', num(MODELO.auc[modeloActivo].pr, 3), 'precisión promedio, igual para todo umbral', COLOR.gris],
+  ];
+  $('metricas').replaceChildren(...items.map(([t, v, d, c]) => {
+    const div = document.createElement('div'); div.className = 'kpi';
+    div.innerHTML = `<div class="t">${t}</div><div class="v" style="color:${c}">${v}</div><div class="t">${d}</div>`;
+    return div;
+  }));
+}
+
+function dibujarCurva(id, tipo, u) {
+  const W = 520, H = 400, m = {l: 54, r: 16, t: 14, b: 46}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const X = v => m.l + v * iw, Y = v => m.t + (1 - v) * ih;
+  const s = lienzo(id, W, H, tipo === 'roc' ? 'Curva ROC' : 'Curva Precisión-Recall');
+  for (let v = 0; v <= 1.0001; v += 0.2) {
+    s.append(el('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: COLOR.borde}));
+    s.append(el('text', {x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: COLOR.gris}, num(v, 1)));
+    s.append(el('text', {x: X(v), y: H - m.b + 18, 'text-anchor': 'middle', 'font-size': 11, fill: COLOR.gris}, num(v, 1)));
+  }
+  s.append(el('text', {x: m.l + iw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 12, fill: COLOR.tinta},
+    tipo === 'roc' ? 'Tasa de falsos positivos (1 − especificidad)' : 'Recall (casos detectados)'));
+  const gy = el('g', {transform: `translate(15 ${m.t + ih / 2}) rotate(-90)`});
+  gy.append(el('text', {'text-anchor': 'middle', 'font-size': 12, fill: COLOR.tinta}, tipo === 'roc' ? 'Recall (casos detectados)' : 'Precisión'));
+  s.append(gy);
+  if (tipo === 'roc') s.append(el('line', {x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: COLOR.gris2, 'stroke-dasharray': '4 4'}));
+  else s.append(el('line', {x1: X(0), y1: Y(MODELO.prevalencia), x2: X(1), y2: Y(MODELO.prevalencia), stroke: COLOR.gris2, 'stroke-dasharray': '4 4'}));
+  ['xgb', 'rl'].forEach(k => {
+    const pts = CURVAS[k][tipo].map(([a, b]) => `${X(a).toFixed(1)},${Y(b).toFixed(1)}`).join(' ');
+    s.append(el('polyline', {points: pts, fill: 'none', stroke: k === 'rl' ? COLOR.rojo : COLOR.azul,
+      'stroke-width': k === modeloActivo ? 2.6 : 1.6, opacity: k === modeloActivo ? 1 : 0.55}));
+    s.append(el('text', {x: W - m.r - 6, y: tipo === 'roc' ? Y(0.12) + (k === 'rl' ? 0 : 16) : Y(0.95) + (k === 'rl' ? 0 : 16),
+      'text-anchor': 'end', 'font-size': 11.5, fill: k === 'rl' ? COLOR.rojo : COLOR.azul},
+      `${k === 'rl' ? 'Regresión logística' : 'XGBoost'}: AUC ${num(MODELO.auc[k][tipo], 3)}`));
+  });
+  const r = tipo === 'roc' ? [REGLA.fpr, REGLA.recall] : [REGLA.recall, REGLA.precision];
+  s.append(el('circle', {cx: X(r[0]), cy: Y(r[1]), r: 6, fill: COLOR.regla, stroke: '#fff', 'stroke-width': 1.5}));
+  const mm = metricas(modeloActivo, u), q = tipo === 'roc' ? [mm.fpr, mm.recall] : [mm.recall, mm.precision];
+  s.append(el('circle', {cx: X(q[0]), cy: Y(q[1]), r: 7, fill: COLOR.tinta, stroke: '#fff', 'stroke-width': 2}));
+  s.append(el('text', {x: X(q[0]) + (tipo === 'roc' ? 10 : -10), y: Y(q[1]) - 10, 'text-anchor': tipo === 'roc' ? 'start' : 'end',
+    'font-size': 11.5, 'font-weight': 600, fill: COLOR.tinta}, 'umbral ' + num(u, u * 100 % 1 ? 3 : 2)));
+  // interacción: el punto más cercano al cursor muestra su umbral; clic para elegirlo
+  const capa = el('rect', {x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent', style: 'cursor:crosshair'});
+  const guia = el('circle', {r: 5, fill: 'none', stroke: COLOR.tinta, 'stroke-width': 1.5, opacity: 0});
+  s.append(guia, capa);
+  const cercano = ev => {
+    const pt = s.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const loc = pt.matrixTransform(s.getScreenCTM().inverse());
+    let mejor = null;
+    for (let k = 50; k <= 950; k += 5) {
+      const z = metricas(modeloActivo, k / 1000), c = tipo === 'roc' ? [z.fpr, z.recall] : [z.recall, z.precision];
+      const d = (X(c[0]) - loc.x) ** 2 + (Y(c[1]) - loc.y) ** 2;
+      if (!mejor || d < mejor.d) mejor = {d, u: k / 1000, c, z};
+    }
+    return mejor;
+  };
+  capa.addEventListener('mousemove', ev => {
+    const b = cercano(ev);
+    guia.setAttribute('cx', X(b.c[0])); guia.setAttribute('cy', Y(b.c[1])); guia.setAttribute('opacity', 1);
+    mostrarTooltip(ev, `Umbral ${num(b.u, 3)}<br>Recall ${num(b.z.recall, 3)} · Precisión ${num(b.z.precision, 3)}<br>Tamizados ${pct(b.z.tamizados)}`);
+  });
+  capa.addEventListener('mouseleave', () => { guia.setAttribute('opacity', 0); ocultarTooltip(); });
+  capa.addEventListener('click', ev => { ocultarTooltip(); fijarUmbral(cercano(ev).u); });
+}
+
+function dibujarDistribucion(u) {
+  const W = 520, H = 300, m = {l: 50, r: 14, t: 14, b: 42}, iw = W - m.l - m.r, ih = H - m.t - m.b, paso = 25;
+  const h = MODELO.hist[modeloActivo], pos = [], neg = [];
+  for (let i = 0; i < 1000; i += paso) {
+    let a = 0, b = 0; for (let j = i; j < i + paso; j++) { a += h.pos[j]; b += h.neg[j]; }
+    pos.push(a); neg.push(b);
+  }
+  const maximo = Math.max(...pos, ...neg), techo = Math.ceil(maximo / 50) * 50;
+  const X = v => m.l + v * iw, Y = v => m.t + (1 - v / techo) * ih, bw = iw / pos.length;
+  const s = lienzo('g-dist', W, H, 'Distribución del puntaje de riesgo');
+  for (let v = 0; v <= techo; v += techo / 5) {
+    s.append(el('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: COLOR.borde}));
+    s.append(el('text', {x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: COLOR.gris}, ent(v)));
+  }
+  [0, 0.2, 0.4, 0.6, 0.8, 1].forEach(v => s.append(el('text', {x: X(v), y: H - m.b + 18, 'text-anchor': 'middle', 'font-size': 11, fill: COLOR.gris}, num(v, 1))));
+  s.append(el('text', {x: m.l + iw / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: COLOR.tinta}, 'Puntaje de riesgo'));
+  const gy = el('g', {transform: `translate(13 ${m.t + ih / 2}) rotate(-90)`});
+  gy.append(el('text', {'text-anchor': 'middle', 'font-size': 12, fill: COLOR.tinta}, 'Niños'));
+  s.append(gy);
+  pos.forEach((_, i) => {
+    const x = X(i * paso / 1000), dentro = (i * paso) / 1000 >= u - 1e-9;
+    s.append(el('rect', {x: x + 1, y: Y(neg[i]), width: bw / 2 - 1, height: Y(0) - Y(neg[i]), fill: COLOR.gris2, opacity: dentro ? 1 : 0.55}));
+    s.append(el('rect', {x: x + bw / 2, y: Y(pos[i]), width: bw / 2 - 1, height: Y(0) - Y(pos[i]), fill: COLOR.rojo, opacity: dentro ? 1 : 0.55}));
+  });
+  s.append(el('line', {x1: X(u), x2: X(u), y1: m.t, y2: Y(0), stroke: COLOR.tinta, 'stroke-width': 2}));
+  s.append(el('text', {x: X(u) + 6, y: m.t + 12, 'font-size': 11.5, 'font-weight': 600, fill: COLOR.tinta}, 'Priorizar →'));
+  s.append(el('text', {x: X(u) - 6, y: m.t + 12, 'text-anchor': 'end', 'font-size': 11.5, fill: COLOR.gris}, '← No priorizar'));
+}
+
+function dibujarPresupuesto() {
+  const rl = mismoPresupuesto('rl'), xgb = mismoPresupuesto('xgb');
+  $('ayuda-presupuesto').textContent = `Si se hace la prueba a los mismos ${ent(rl.cupo)} niños que marca la regla “menor de 24 meses”, ordenados por puntaje.`;
+  const barras = [['Regla “menor de 24 meses”', rl.regla, COLOR.regla], ['Regresión logística', rl.modelo, COLOR.rojo], ['XGBoost', xgb.modelo, COLOR.azul]];
+  const W = 520, H = 186, izq = 180, der = W - 70, fila = 58, techo = Math.max(...barras.map(b => b[1])) * 1.05;
+  const s = lienzo('g-presupuesto', W, H, 'Casos detectados con el mismo número de pruebas');
+  barras.forEach(([t, v, c], i) => {
+    const y = 14 + i * fila, w = (der - izq) * v / techo;
+    s.append(el('text', {x: izq - 10, y: y + 24, 'text-anchor': 'end', 'font-size': 12.5, fill: COLOR.tinta}, t));
+    s.append(el('rect', {x: izq, y: y + 6, width: w, height: 30, rx: 4, fill: c}));
+    s.append(el('text', {x: izq + w + 8, y: y + 26, 'font-size': 15, 'font-weight': 600, 'font-family': 'Cambria, Georgia, serif', fill: COLOR.tinta}, ent(v)));
+  });
+  $('texto-presupuesto').innerHTML = `Con las mismas pruebas, la regresión logística encuentra <b>${rl.modelo - rl.regla} casos más</b> que la regla de edad.`;
+}
+
+cargarEscenario('personalizado');
+// Permite abrir una pestaña directamente con #desempeno o #acerca en la dirección.
+if (location.hash.length > 1 && $('t-' + location.hash.slice(1))) $('t-' + location.hash.slice(1)).click();
+</script>
+</body>
+</html>
